@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FSS Zone | Live Sales Tracker</title>
+    <style>
+        :root {
+            --primary: #004a99;
+            --accent: #00c853;
+            --warning: #ffd600;
+            --danger: #ff1744;
+            --bg: #f8f9fa;
+        }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .container { max-width: 1100px; margin: auto; }
+        
+        /* Header Styling */
+        .header { 
+            background: var(--primary); color: white; padding: 20px; 
+            border-radius: 15px; text-align: center; margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+        .header p { margin: 5px 0 0; opacity: 0.8; font-size: 14px; }
+
+        /* Stats Cards */
+        .loading { text-align: center; padding: 40px; color: #666; font-style: italic; }
+        
+        /* Table Styling */
+        .card { 
+            background: white; border-radius: 15px; overflow: hidden; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px;
+        }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: #f1f3f4; color: #444; padding: 15px; text-align: left; font-size: 13px; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid #eee; font-size: 14px; color: #333; }
+        
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #f9fbff; }
+
+        /* Performance Indicators */
+        .ach-pill {
+            padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 12px;
+            display: inline-block;
+        }
+        .high { background: #e8f5e9; color: var(--accent); }
+        .mid { background: #fffde7; color: #f57f17; }
+        .low { background: #ffebee; color: var(--danger); }
+
+        .sr-name { font-weight: 600; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>MAIJDEE TERRITORY SUMMARY</h1>
+        <p id="last-updated">Connecting to Google Sheet...</p>
+    </div>
+
+    <div id="loader" class="loading">
+        <p>🔄 Syncing live data from your tracker...</p>
+    </div>
+
+    <div class="card" id="main-content" style="display:none;">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SR Name</th>
+                        <th>Route Name</th>
+                        <th>Target (P-ADS)</th>
+                        <th>Actual (R-ADS)</th>
+                        <th>Achievement %</th>
+                    </tr>
+                </thead>
+                <tbody id="sales-data">
+                    <!-- Data injected here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbySykumWApK0QG8-SjettwobohzVylTnPQrxNyFvvyzKG355e2Cgxzkq_F7O3hrk9Sd/exec";
+
+    async function fetchSalesData() {
+        try {
+            const response = await fetch(WEB_APP_URL);
+            const data = await response.json();
+            
+            const tbody = document.getElementById('sales-data');
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            document.getElementById('last-updated').innerText = "Live Update: " + new Date().toLocaleTimeString();
+
+            // Based on your Sheet structure:
+            // row[0] = SR Name, row[3] = Route, row[5] = Target, row[6] = Actual, row[7] = Ach%
+            // We start from index 3 to skip the sheet headers
+            data.slice(3).forEach(row => {
+                if (row[0] && row[0] !== "Zone Total") {
+                    const tr = document.createElement('tr');
+                    
+                    const achValue = parseFloat(row[7]) || 0;
+                    let achClass = 'low';
+                    if (achValue >= 100) achClass = 'high';
+                    else if (achValue >= 80) achClass = 'mid';
+
+                    tr.innerHTML = `
+                        <td class="sr-name">${row[0]}</td>
+                        <td>${row[3]}</td>
+                        <td>${row[5]}</td>
+                        <td>${row[6]}</td>
+                        <td><span class="ach-pill ${achClass}">${achValue}%</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+        } catch (error) {
+            console.error("Error:", error);
+            document.getElementById('loader').innerHTML = "❌ Failed to load data. Please ensure the Web App is deployed as 'Anyone'.";
+        }
+    }
+
+    fetchSalesData();
+</script>
+
+</body>
+</html>
